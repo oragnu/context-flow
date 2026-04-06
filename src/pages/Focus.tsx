@@ -1,6 +1,6 @@
 import { useCardFlow } from '@/contexts/CardFlowContext';
 import { TaskItem } from '@/components/TaskItem';
-import { prioritizeTasks, getTaskBucket } from '@/lib/prioritize';
+import { prioritizeTasks, getTaskBucket, ScoredTask } from '@/lib/prioritize';
 import { Target, AlertCircle, Archive } from 'lucide-react';
 
 export default function Focus() {
@@ -14,6 +14,17 @@ export default function Focus() {
   const backlog = prioritized.filter((t, i) => getTaskBucket(t, i, prioritized.length) === 'backlog');
 
   const getCardTitle = (cardId: string) => cards.find((c) => c.id === cardId)?.title;
+
+  const renderTask = (t: ScoredTask) => (
+    <TaskItem
+      key={t.id}
+      task={t}
+      onComplete={() => completeTask(t.id)}
+      onPriorityChange={(p) => updateTaskPriority(t.id, p)}
+      cardTitle={getCardTitle(t.cardId)}
+      reasons={t.reasons}
+    />
+  );
 
   if (prioritized.length === 0) {
     return (
@@ -38,17 +49,7 @@ export default function Focus() {
             <Target className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Today's Focus</h3>
           </div>
-          <div className="space-y-2">
-            {focus.map((t) => (
-              <TaskItem
-                key={t.id}
-                task={t}
-                onComplete={() => completeTask(t.id)}
-                onPriorityChange={(p) => updateTaskPriority(t.id, p)}
-                cardTitle={getCardTitle(t.cardId)}
-              />
-            ))}
-          </div>
+          <div className="space-y-2">{focus.map(renderTask)}</div>
         </section>
       )}
 
@@ -58,17 +59,7 @@ export default function Focus() {
             <AlertCircle className="h-4 w-4 text-amber-500" />
             <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-600">Needs Attention</h3>
           </div>
-          <div className="space-y-2">
-            {attention.map((t) => (
-              <TaskItem
-                key={t.id}
-                task={t}
-                onComplete={() => completeTask(t.id)}
-                onPriorityChange={(p) => updateTaskPriority(t.id, p)}
-                cardTitle={getCardTitle(t.cardId)}
-              />
-            ))}
-          </div>
+          <div className="space-y-2">{attention.map(renderTask)}</div>
         </section>
       )}
 
@@ -78,17 +69,7 @@ export default function Focus() {
             <Archive className="h-4 w-4 text-muted-foreground" />
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Backlog</h3>
           </div>
-          <div className="space-y-2">
-            {backlog.map((t) => (
-              <TaskItem
-                key={t.id}
-                task={t}
-                onComplete={() => completeTask(t.id)}
-                onPriorityChange={(p) => updateTaskPriority(t.id, p)}
-                cardTitle={getCardTitle(t.cardId)}
-              />
-            ))}
-          </div>
+          <div className="space-y-2">{backlog.map(renderTask)}</div>
         </section>
       )}
     </div>
