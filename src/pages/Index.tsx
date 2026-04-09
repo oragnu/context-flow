@@ -7,14 +7,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { TagBadge } from '@/components/TagBadge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function InboxPage() {
-  const { cards, convertActionItems } = useCardFlow();
+  const { cards, convertActionItems, moveToFocus } = useCardFlow();
   const [viewCard, setViewCard] = useState<Card | null>(null);
   const navigate = useNavigate();
 
   const inboxCards = cards.filter((c) => c.status === 'inbox');
-  const processedCards = cards.filter((c) => c.status === 'processed');
+
+  const handleMoveToFocus = (cardId: string) => {
+    moveToFocus(cardId);
+    toast.success('Card moved to focus!');
+  };
 
   return (
     <div className="container max-w-2xl py-6 pb-24 md:pb-6">
@@ -27,7 +32,7 @@ export default function InboxPage() {
         </span>
       </div>
 
-      {inboxCards.length === 0 && processedCards.length === 0 ? (
+      {inboxCards.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/50 p-12 text-center">
           <PartyPopper className="mb-3 h-12 w-12 text-primary/60" />
           <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>
@@ -47,25 +52,8 @@ export default function InboxPage() {
               key={card.id}
               card={card}
               onConvertTasks={() => convertActionItems(card.id)}
+              onPrimaryAction={() => handleMoveToFocus(card.id)}
               onView={() => setViewCard(card)}
-            />
-          ))}
-
-          {processedCards.length > 0 && inboxCards.length > 0 && (
-            <div className="flex items-center gap-2 pt-4">
-              <div className="h-px flex-1 bg-border" />
-              <span className="text-xs text-muted-foreground">Processed</span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
-          )}
-
-          {processedCards.map((card) => (
-            <CardItem
-              key={card.id}
-              card={card}
-              onView={() => setViewCard(card)}
-              showActions={false}
-              className="opacity-70"
             />
           ))}
         </div>

@@ -1,11 +1,14 @@
 import { useCardFlow } from '@/contexts/CardFlowContext';
-import { CheckCircle2, Calendar, TrendingUp } from 'lucide-react';
+import { CardItem } from '@/components/CardItem';
+import { CheckCircle2, Calendar, TrendingUp, Layout } from 'lucide-react';
 import { useMemo } from 'react';
+import { toast } from 'sonner';
 
 export default function Completed() {
-  const { tasks, cards } = useCardFlow();
+  const { tasks, cards, updateCard } = useCardFlow();
 
   const completedTasks = tasks.filter((t) => t.completed);
+  const completedCards = cards.filter((c) => c.status === 'completed');
 
   const stats = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
@@ -19,8 +22,17 @@ export default function Completed() {
       const diff = (now.getTime() - d.getTime()) / (1000 * 60 * 60 * 24);
       return diff <= 7;
     });
-    return { today: todayCompleted.length, week: thisWeek.length, total: completedTasks.length };
-  }, [completedTasks]);
+    return { 
+      today: todayCompleted.length + completedCards.filter(c => c.createdAt.startsWith(today)).length, // Simple proxy for today
+      week: thisWeek.length + completedCards.length, // Rough approximation
+      total: completedTasks.length + completedCards.length 
+    };
+  }, [completedTasks, completedCards]);
+
+  const handleUndo = (cardId: string) => {
+    updateCard(cardId, { status: 'focus' });
+    toast.success('Card moved back to focus.');
+  };
 
   // Group by date
   const grouped = useMemo(() => {
@@ -38,13 +50,13 @@ export default function Completed() {
   const getCardTitle = (cardId: string) => cards.find((c) => c.id === cardId)?.title;
 
   return (
-    <div className="container max-w-2xl py-6 pb-24 md:pb-6">
-      <h2 className="mb-6 text-2xl font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>
+    <div className="container max-w-2xl py-6 pb-24 md:pb-6 space-y-8">
+      <h2 className="text-2xl font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>
         Completed
       </h2>
 
       {/* Stats */}
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         <div className="rounded-xl border bg-card p-4 text-center card-shadow paper-texture">
           <p className="text-2xl font-bold text-primary">{stats.today}</p>
           <p className="text-xs text-muted-foreground">Today</p>
@@ -59,18 +71,41 @@ export default function Completed() {
         </div>
       </div>
 
-      {completedTasks.length === 0 ? (
+      {completedCards.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center gap-2">
+            <Layout className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Completed Cards</h3>
+          </div>
+          <div className="space-y-4">
+            {completedCards.map((card) => (
+              <CardItem
+                key={card.id}
+                card={card}
+                showActions={true}
+                onPrimaryAction={() => handleUndo(card.id)} // Reusing the button for undo
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {completedTasks.length === 0 && completedCards.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/50 p-12 text-center">
           <CheckCircle2 className="mb-3 h-12 w-12 text-muted-foreground/40" />
           <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>
             Nothing completed yet
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Complete tasks from your Focus view to see them here.
+            Complete tasks or cards from your Focus view to see them here.
           </p>
         </div>
       ) : (
         <div className="space-y-6">
+          <div className="mb-3 flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Completed Tasks</h3>
+          </div>
           {Object.entries(grouped).map(([date, dateTasks]) => (
             <section key={date}>
               <div className="mb-2 flex items-center gap-2">

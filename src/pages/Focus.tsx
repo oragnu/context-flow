@@ -1,19 +1,27 @@
 import { useCardFlow } from '@/contexts/CardFlowContext';
 import { TaskItem } from '@/components/TaskItem';
+import { CardItem } from '@/components/CardItem';
 import { prioritizeTasks, getTaskBucket, ScoredTask } from '@/lib/prioritize';
-import { Target, AlertCircle, Archive } from 'lucide-react';
+import { Target, AlertCircle, Archive, Layout } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function Focus() {
-  const { tasks, cards, completeTask, updateTaskPriority } = useCardFlow();
+  const { tasks, cards, completeTask, updateTaskPriority, completeCard } = useCardFlow();
 
   const activeTasks = tasks.filter((t) => !t.completed);
   const prioritized = prioritizeTasks(activeTasks, cards);
+  const focusCards = cards.filter((c) => c.status === 'focus');
 
   const focus = prioritized.filter((t, i) => getTaskBucket(t, i, prioritized.length) === 'focus');
   const attention = prioritized.filter((t, i) => getTaskBucket(t, i, prioritized.length) === 'attention');
   const backlog = prioritized.filter((t, i) => getTaskBucket(t, i, prioritized.length) === 'backlog');
 
   const getCardTitle = (cardId: string) => cards.find((c) => c.id === cardId)?.title;
+
+  const handleCompleteCard = (cardId: string) => {
+    completeCard(cardId);
+    toast.success('Card marked as completed!');
+  };
 
   const renderTask = (t: ScoredTask) => (
     <TaskItem
@@ -26,28 +34,47 @@ export default function Focus() {
     />
   );
 
-  if (prioritized.length === 0) {
+  if (prioritized.length === 0 && focusCards.length === 0) {
     return (
       <div className="container max-w-2xl py-6 pb-24 md:pb-6">
         <h2 className="mb-6 text-2xl font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>Focus</h2>
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card/50 p-12 text-center">
           <Target className="mb-3 h-12 w-12 text-primary/60" />
           <p className="text-lg font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>All clear</p>
-          <p className="mt-1 text-sm text-muted-foreground">No active tasks. Extract tasks from your inbox cards.</p>
+          <p className="mt-1 text-sm text-muted-foreground">No active tasks or focused cards. Extract tasks from your inbox cards or move a card to focus.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container max-w-2xl py-6 pb-24 md:pb-6 space-y-6">
+    <div className="container max-w-2xl py-6 pb-24 md:pb-6 space-y-8">
       <h2 className="text-2xl font-semibold text-foreground" style={{ fontFamily: 'Georgia, serif' }}>Focus</h2>
+
+      {focusCards.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center gap-2">
+            <Layout className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Focused Cards</h3>
+          </div>
+          <div className="space-y-4">
+            {focusCards.map((card) => (
+              <CardItem
+                key={card.id}
+                card={card}
+                showActions={true}
+                onPrimaryAction={() => handleCompleteCard(card.id)} // Reusing the button for completion
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {focus.length > 0 && (
         <section>
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-3 flex items-center gap-2">
             <Target className="h-4 w-4 text-primary" />
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Today's Focus</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">Today's Focus Tasks</h3>
           </div>
           <div className="space-y-2">{focus.map(renderTask)}</div>
         </section>

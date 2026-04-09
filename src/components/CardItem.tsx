@@ -1,22 +1,35 @@
 import { Card } from '@/types/cardflow';
 import { TagBadge } from './TagBadge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Users, ArrowRight, FileText } from 'lucide-react';
+import { Calendar, Users, ArrowRight, FileText, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
 
 interface CardItemProps {
   card: Card;
   onConvertTasks?: () => void;
+  onPrimaryAction?: () => void;
   onView?: () => void;
   className?: string;
   showActions?: boolean;
 }
 
-export function CardItem({ card, onConvertTasks, onView, className, showActions = true }: CardItemProps) {
+export function CardItem({ card, onConvertTasks, onPrimaryAction, onView, className, showActions = true }: CardItemProps) {
+  const [isExiting, setIsExiting] = useState(false);
+
+  const handleFocus = () => {
+    if (!onPrimaryAction) return;
+    setIsExiting(true);
+    setTimeout(() => {
+      onPrimaryAction();
+    }, 400); // Match animation duration
+  };
+
   return (
     <div
       className={cn(
         'rounded-lg border bg-card p-4 card-shadow paper-texture transition-all hover:card-shadow-hover animate-fade-in-up',
+        isExiting && 'animate-slide-out pointer-events-none',
         className
       )}
     >
@@ -68,9 +81,27 @@ export function CardItem({ card, onConvertTasks, onView, className, showActions 
 
       {showActions && (
         <div className="mt-3 flex items-center gap-2">
-          {card.actionItems.length > 0 && card.status === 'inbox' && (
-            <Button size="sm" onClick={onConvertTasks} className="h-7 text-xs gap-1">
+          {card.status === 'inbox' && (
+            <Button size="sm" onClick={handleFocus} className="h-7 text-xs gap-1 bg-primary hover:bg-primary/90">
               <ArrowRight className="h-3 w-3" />
+              Move to Focus
+            </Button>
+          )}
+          {card.status === 'focus' && (
+            <Button size="sm" onClick={handleFocus} className="h-7 text-xs gap-1 bg-green-600 hover:bg-green-700">
+              <Check className="h-3 w-3" />
+              Complete Card
+            </Button>
+          )}
+          {card.status === 'completed' && (
+            <Button size="sm" variant="outline" onClick={handleFocus} className="h-7 text-xs gap-1">
+              <ArrowRight className="h-3 w-3 rotate-180" />
+              Undo
+            </Button>
+          )}
+          {card.actionItems.length > 0 && card.status === 'inbox' && (
+            <Button size="sm" variant="outline" onClick={onConvertTasks} className="h-7 text-xs gap-1">
+              <FileText className="h-3 w-3" />
               Extract Tasks
             </Button>
           )}
